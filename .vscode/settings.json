@@ -1,0 +1,21 @@
+{
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/*.pyc": true
+  },
+  "[python]": {
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true
+  },
+  "[xml]": {
+    "editor.tabSize": 4
+  },
+  "python.analysis.extraPaths": [
+    "./addons"
+  ],
+  "xml.format.enforceQuoteStyle": "preferSingle",
+  "editor.formatOnSave": false
+}

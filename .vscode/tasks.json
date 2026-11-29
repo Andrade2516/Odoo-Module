@@ -1,0 +1,43 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Odoo: levantar entorno",
+      "type": "shell",
+      "command": "make up",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Odoo: ver logs",
+      "type": "shell",
+      "command": "make logs",
+      "problemMatcher": []
+    },
+    {
+      "label": "Odoo: reiniciar servidor",
+      "type": "shell",
+      "command": "make restart",
+      "problemMatcher": []
+    },
+    {
+      "label": "Odoo: instalar biblioteca",
+      "type": "shell",
+      "command": "make install MOD=biblioteca",
+      "problemMatcher": []
+    },
+    {
+      "label": "Odoo: actualizar biblioteca",
+      "type": "shell",
+      "command": "make update MOD=biblioteca",
+      "problemMatcher": []
+    },
+    {
+      "label": "Odoo: ejecutar tests",
+      "type": "shell",
+      "command": "make test MOD=biblioteca",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    }
+  ]
+}

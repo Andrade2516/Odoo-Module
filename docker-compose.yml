@@ -1,0 +1,87 @@
+# ==============================================================================
+# Odoo 19 · entorno de DESARROLLO (no apto para producción)
+# Uso: docker compose up -d --build
+# ==============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # Base de datos PostgreSQL. Odoo 19 soporta PostgreSQL 16 y 17.
+  # ---------------------------------------------------------------------------
+  db:
+    image: postgres:16
+    container_name: odoo2-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-odoo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+    volumes:
+      - odoo-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-odoo} -d ${POSTGRES_DB:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Odoo 19. Imagen oficial ampliada con debugpy (ver Dockerfile).
+  # ---------------------------------------------------------------------------
+  odoo:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        ODOO_VERSION: ${ODOO_VERSION:-19.0}
+    image: odoo19-dev:local
+    container_name: odoo2-app
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8062:8069" # host 8062 -> contenedor 8069 (Odoo sigue escuchando en 8069)
+      - "5678:5678" # debugpy -> VS Code
+    volumes:
+      - odoo-web-data:/var/lib/odoo            # filestore, sesiones, attachments
+      - ./addons:/mnt/extra-addons
+      - ./custom_addons:/mnt/custom_addons         # tus módulos (path addons de Odoo)
+      - ./config:/etc/odoo:ro                  # configuración versionable
+      - ./:/workspace                          # proyecto completo para Dev Containers
+    environment:
+      ODOO_RC: /etc/odoo/odoo.conf
+      ODOO_DB: ${ODOO_DB:-odoo_dev}
+      PGUSER: ${POSTGRES_USER:-odoo}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      ODOO_ADMIN_PASSWD: ${ODOO_ADMIN_PASSWD:?Set ODOO_ADMIN_PASSWD in .env}
+    # Envolvemos el binario de Odoo con debugpy para poder poner breakpoints.
+    # La configuración de DB va en config/odoo.conf, por eso no necesitamos
+    # el entrypoint original (que sólo inyecta HOST/USER/PASSWORD).
+    entrypoint: ["/usr/local/bin/odoo-debug"]
+    # xml  = recarga vistas/acciones sin reiniciar
+    # qweb = recarga plantillas QWeb
+    # En Odoo 19 NO activamos "reload" por defecto: el auto-reload de Python
+    # lanza un proceso hijo que pierde la conexión con debugpy. Si prefieres
+    # hot-reload de .py, pon ODOO_DEV=reload,xml,qweb y prescinde del debugger.
+    # Para aplicar cambios de Python: make restart
+    command: ["--dev=${ODOO_DEV:-xml,qweb}"]
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Opcional: explorador de la base de datos.
+  # Se arranca sólo si pides el perfil "tools":
+  #   docker compose --profile tools up -d
+  # ---------------------------------------------------------------------------
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: odoo2-pgadmin
+    profiles: ["tools"]
+    depends_on:
+      - db
+    ports:
+      - "5050:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@localhost}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?Set PGADMIN_DEFAULT_PASSWORD in .env}
+
+volumes:
+  odoo-db-data:
+  odoo-web-data:

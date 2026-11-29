@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Las vistas son registros del modelo ir.ui.view.
+  El tipo de vista se deduce de la etiqueta raíz: <list>, <form>, <search>...
+  OJO Odoo 19: se usa <list> y view_mode="list,form" (antes era <tree>).
+  Desde Odoo 17 ya NO se usa attrs="...": las condiciones se escriben directamente
+  con invisible="...", readonly="...", required="..." como expresiones Python.
+-->
+<odoo>
+
+    <!-- 1) VISTA LISTA ======================================================= -->
+    <record id="view_biblioteca_libro_list" model="ir.ui.view">
+        <field name="name">biblioteca.libro.list</field>
+        <field name="model">biblioteca.libro</field>
+        <field name="arch" type="xml">
+            <list string="Libros">
+                <field name="titulo"/>
+                <field name="autor"/>
+                <field name="editorial_id"/>
+                <field name="estado"/>
+                <field name="precio"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- 2) VISTA FORMULARIO ================================================== -->
+    <record id="view_biblioteca_libro_form" model="ir.ui.view">
+        <field name="name">biblioteca.libro.form</field>
+        <field name="model">biblioteca.libro</field>
+        <field name="arch" type="xml">
+            <form string="Libro">
+                <header>
+                    <!-- type="object" -> llama al método action_marcar_disponible -->
+                    <button name="action_marcar_disponible"
+                            type="object"
+                            string="Marcar disponible"
+                            class="oe_highlight"
+                            invisible="estado == 'disponible'"/>
+                    <field name="estado" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="titulo" class="oe_edit_only"/>
+                        <h1><field name="titulo" placeholder="Título del libro"/></h1>
+                    </div>
+                    <group>
+                        <group string="Datos bibliográficos">
+                            <field name="autor"/>
+                            <field name="editorial_id"/>
+                            <field name="isbn"/>
+                            <field name="fecha_publicacion"/>
+                        </group>
+                        <group string="Detalles">
+                            <field name="num_paginas"/>
+                            <field name="precio"/>
+                            <field name="disponible"/>
+                            <field name="etiqueta" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Sinopsis">
+                            <field name="descripcion" placeholder="Escribe aquí una sinopsis..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- 3) VISTA DE BÚSQUEDA ================================================= -->
+    <record id="view_biblioteca_libro_search" model="ir.ui.view">
+        <field name="name">biblioteca.libro.search</field>
+        <field name="model">biblioteca.libro</field>
+        <field name="arch" type="xml">
+            <search string="Buscar libros">
+                <field name="titulo"/>
+                <field name="autor"/>
+                <field name="isbn"/>
+                <filter name="disponibles" string="Disponibles"
+                        domain="[('disponible', '=', True)]"/>
+                <filter name="prestados" string="Prestados"
+                        domain="[('estado', '=', 'prestado')]"/>
+                <group>
+                    <filter name="group_autor" string="Agrupar por autor"
+                            context="{'group_by': 'autor'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- 4) ACCIÓN DE VENTANA ================================================= -->
+    <!-- Une el modelo con las vistas. Es lo que ejecuta un elemento del menú. -->
+    <record id="action_biblioteca_libro" model="ir.actions.act_window">
+        <field name="name">Libros</field>
+        <field name="res_model">biblioteca.libro</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_biblioteca_libro_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Añade tu primer libro a la biblioteca.
+            </p>
+        </field>
+    </record>
+
+    <!-- 5) MENÚS ============================================================= -->
+    <menuitem id="menu_biblioteca_root" name="Biblioteca" sequence="100"/>
+    <menuitem id="menu_biblioteca_libro"
+              name="Libros"
+              parent="menu_biblioteca_root"
+              action="action_biblioteca_libro"
+              sequence="10"/>
+
+</odoo>

@@ -1,0 +1,27 @@
+{
+  // Abre este proyecto DENTRO del contenedor de Odoo con la extensión
+  // "Dev Containers" de VS Code. El workspace queda en /workspace (montado
+  // desde la raíz del proyecto) y tus módulos en /mnt/extra-addons.
+  "name": "Odoo 19 · Desarrollo",
+  "dockerComposeFile": ["../docker-compose.yml"],
+  "service": "odoo",
+  "workspaceFolder": "/workspace",
+  // El contenedor ejecuta Odoo como usuario 'odoo' (uid 101). Como root podemos
+  // editar los archivos montados desde el host sin problemas de permisos.
+  "remoteUser": "root",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.debugpy",
+        "ms-python.vscode-pylance",
+        "redhat.vscode-xml",
+        "redhat.vscode-yaml",
+        "ms-azuretools.vscode-docker"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  }
+}

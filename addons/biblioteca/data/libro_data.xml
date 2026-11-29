@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Datos que SIEMPRE se cargan al instalar/actualizar el módulo.
+  noupdate="1": Odoo no sobrescribirá el registro si cambias el XML y actualizas;
+  úsalo para datos que el usuario pueda modificar (como este libro de ejemplo).
+-->
+<odoo noupdate="1">
+    <record id="libro_ejemplo" model="biblioteca.libro">
+        <field name="titulo">Odoo 19 desde cero</field>
+        <field name="autor">Equipo de desarrollo</field>
+        <field name="isbn">9788400000000</field>
+        <field name="num_paginas">250</field>
+        <field name="precio">29.90</field>
+        <field name="estado">disponible</field>
+        <field name="descripcion">Libro de ejemplo creado por el archivo data/libro_data.xml.</field>
+    </record>
+</odoo>

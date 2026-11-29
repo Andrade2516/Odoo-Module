@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Datos DEMO: se cargan sólo si la base se crea con datos de demostración.
+  Son ideales para rellenar la vista mientras aprendes y para probar búsquedas.
+-->
+<odoo>
+    <record id="libro_demo_001" model="biblioteca.libro">
+        <field name="titulo">Python para automatizar</field>
+        <field name="autor">Ana García</field>
+        <field name="isbn">9788400000001</field>
+        <field name="num_paginas">180</field>
+        <field name="precio">19.95</field>
+        <field name="estado">prestado</field>
+    </record>
+    <record id="libro_demo_002" model="biblioteca.libro">
+        <field name="titulo">XML y XPATH sin miedo</field>
+        <field name="autor">Luis Pérez</field>
+        <field name="isbn">9788400000002</field>
+        <field name="num_paginas">120</field>
+        <field name="precio">15.50</field>
+        <field name="estado">disponible</field>
+    </record>
+</odoo>
