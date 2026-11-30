@@ -40,7 +40,7 @@ odoo2/
 ├── custom_addons/                  # addons_path de Odoo
 │   └── simple_sales/
 │       ├── __init__.py
-│       ├── __manifest__.py         # versión 19.0.1.1.0, depends: base, product, account
+│       ├── __manifest__.py         # versión 19.0.1.2.0, depends: base, product, account
 │       ├── models/
 │       │   ├── __init__.py
 │       │   ├── sales_order.py      # simple.sale.order
@@ -53,7 +53,8 @@ odoo2/
 │       │   └── ir.model.access.csv
 │       └── tests/
 │           ├── __init__.py
-│           └── test_taxes.py       # pruebas de impuestos automáticos
+│           ├── test_taxes.py       # pruebas de impuestos automáticos
+│           └── test_discounts.py   # pruebas de descuentos por línea
 ├── addons/biblioteca/              # módulo de ejemplo del entorno
 ├── config/odoo.conf
 ├── .env.example                    # plantilla de credenciales -> copiar a .env
@@ -76,6 +77,7 @@ odoo2/
 - Validación de cantidades mayores que cero.
 - Bloqueo de edición según el estado del pedido.
 - Aplicación automática de impuestos configurados en los productos.
+- Descuentos porcentuales independientes por línea (0 % - 100 %).
 
 ### Detalle de los impuestos automáticos
 
@@ -83,10 +85,11 @@ Al seleccionar un producto en una línea del pedido:
 
 - Se copian sus impuestos de venta (`product.taxes_id`, filtrados por compañía)
   al campo `tax_ids` de la línea.
-- Los importes se calculan con `account.tax.compute_all()`, el mecanismo
-  estándar de Odoo 19, respetando impuestos excluidos/incluidos en el precio,
-  grupos de impuestos, impuestos fijos y porcentuales, y el redondeo de la
-  compañía.
+- Los importes se calculan con la *base line* fiscal de `account.tax`
+  (`_prepare_base_line_for_taxes_computation`), mecanismo estándar de Odoo 19
+  que también acepta el descuento de la línea, respetando impuestos
+  excluidos/incluidos en el precio, grupos de impuestos, impuestos fijos y
+  porcentuales, y el redondeo de la compañía.
 - La línea muestra `subtotal` (base), `tax_amount` (impuesto) y `amount_total`
   (total con impuestos).
 - El pedido muestra `amount_untaxed`, `amount_tax` y `amount_total`.
@@ -101,14 +104,58 @@ Ejemplo verificado con el producto `papitas` (precio 1.00, impuesto 15 %):
 | Impuesto (15 %) | $9.75 |
 | Total | $74.75 |
 
+## Descuentos porcentuales por línea
+
+**Completado.** Cada línea del pedido tiene su propio campo `Discount (%)`,
+editable mientras el pedido está en borrador, igual que el resto de la línea.
+
+### Cómo se utiliza
+
+1. En **Simple Sales → Sales Orders**, crea o abre un pedido en borrador.
+2. En la pestaña **Order Lines**, introduce el porcentaje en la columna
+   **Discount (%)** de la línea a bonificar.
+3. Los campos `Subtotal`, `Tax` y `Total` se recalculan automáticamente.
+
+### Cómo se calcula
+
+El descuento se aplica a `precio unitario × cantidad` **antes** de calcular los
+impuestos. La base imponible es el importe ya descontado y sobre esa base el
+motor fiscal de Odoo 19 calcula los impuestos del producto: excluidos o
+incluidos en el precio, varios impuestos a la vez y el redondeo de la compañía.
+No se asume que todos los impuestos estén excluidos del precio.
+
+El campo admite valores entre `0` y `100`. Un descuento negativo o superior al
+100 % se rechaza con el mensaje «El descuento debe estar entre 0 % y 100 %».
+La validación de cantidad (> 0) continúa activa y las líneas siguen bloqueadas
+cuando el pedido deja de estar en borrador.
+
+### Ejemplo práctico
+
+Impuesto del 15 % excluido del precio, precio unitario $100, cantidad 2 y
+descuento del 10 %:
+
+| Concepto | Importe |
+| --- | --- |
+| Importe original (2 × 100) | $200.00 |
+| Descuento (10 %) | -$20.00 |
+| Base imponible | $180.00 |
+| Impuesto (15 %) | $27.00 |
+| Total de la línea | $207.00 |
+
+Con dos líneas con descuentos distintos, cada una calcula su propia base y sus
+impuestos, y el pedido suma los importes de ambas.
+
 ## Progreso actual del desarrollo
 
 - Módulo `simple_sales` instalado y actualizado en la base `odoo_dev`.
-- Manifest en versión `19.0.1.1.0` con dependencia añadida de `account`.
+- Manifest en versión `19.0.1.2.0` con dependencia añadida de `account`.
 - Impuestos automáticos implementados y cubiertos por 5 pruebas
-  (`custom_addons/simple_sales/tests/test_taxes.py`): todas pasan con
-  `make test MOD=simple_sales`.
-- Sin descuentos y sin integración con `sale_management`.
+  (`custom_addons/simple_sales/tests/test_taxes.py`).
+- Descuentos por línea implementados y cubiertos por 11 pruebas
+  (`custom_addons/simple_sales/tests/test_discounts.py`), incluyendo impuestos
+  incluidos/excluidos, múltiples impuestos y validaciones. Las 16 pruebas del
+  módulo pasan con `make test MOD=simple_sales`.
+- Sin integración con `sale_management`.
 - Modelo personalizado `simple.sale.order` conservado; estados, botones,
   validaciones y referencias automáticas sin cambios funcionales.
 
@@ -132,7 +179,7 @@ make restart
 # Cambios en campos, vistas XML o manifest: actualizar el módulo
 make update MOD=simple_sales
 
-# Ejecutar las pruebas de impuestos
+# Ejecutar las pruebas del módulo (impuestos y descuentos)
 make test MOD=simple_sales
 ```
 
@@ -154,10 +201,12 @@ Recuerda subir la versión del `__manifest__.py` cuando publiques cambios.
    total `74.75`.
 4. Cambia la cantidad o el precio y verifica que los importes se recalculan.
 5. Prueba también un producto sin impuestos y otro con un impuesto distinto.
+6. Introduce un descuento del 10 % en esa línea: la base imponible debe bajar a
+   `58.50` y el impuesto debe calcularse sobre esa base (no sobre `65.00`).
+   Consulta la sección de descuentos para el ejemplo completo con $100.
 
 ## Próximas funcionalidades previstas
 
-- Descuentos por línea de producto. **(pendiente)**
 - Mejoras adicionales en la gestión de ventas. **(pendiente)**
 
 > Si Odoo muestra el selector para crear una base de datos pero `odoo_dev` ya
