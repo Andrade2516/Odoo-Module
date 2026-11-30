@@ -2,7 +2,7 @@ COMPOSE := docker compose
 DB ?= odoo_dev
 MOD ?= biblioteca
 
-.PHONY: help up build down logs restart shell install update reset scaffold psql test
+.PHONY: help up build down logs restart recreate shell install update reset scaffold psql test
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -21,6 +21,9 @@ logs: ## Sigue los logs de Odoo
 
 restart: ## Reinicia Odoo (necesario tras cambios en .py)
 	$(COMPOSE) restart odoo
+
+recreate: ## Recrea contenedores para aplicar cambios de .env / docker-compose.yml (conserva volúmenes)
+	$(COMPOSE) up -d --force-recreate
 
 shell: ## Abre una shell dentro del contenedor de Odoo
 	$(COMPOSE) exec odoo bash

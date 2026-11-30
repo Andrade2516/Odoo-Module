@@ -10,6 +10,19 @@ pedidos de venta mediante los modelos propios `simple.sale.order` y
 El proyecto incluye un entorno de desarrollo con Odoo 19 y PostgreSQL en
 contenedores, preparado para editar, recargar y depurar desde VS Code.
 
+## Puesta en marcha
+
+```bash
+cp .env.example .env   # cambia las contraseñas locales antes de arrancar
+make up                # construye la imagen y arranca Odoo + PostgreSQL
+```
+
+Abre **http://localhost:8062** (el depurador remoto escucha en el puerto
+`5678`). En el primer arranque Odoo mostrará el selector de bases de datos:
+crea una con el nombre indicado en `ODOO_DB` (`odoo_dev` por defecto) e instala
+**Simple Sales** desde **Apps**. También puedes inicializarla directamente con
+`make install MOD=simple_sales`, que crea la BD si no existe.
+
 ## Tecnologías utilizadas
 
 - **Odoo 19** (Python 3) — framework ORM, vistas XML y motor de impuestos
@@ -43,9 +56,11 @@ odoo2/
 │           └── test_taxes.py       # pruebas de impuestos automáticos
 ├── addons/biblioteca/              # módulo de ejemplo del entorno
 ├── config/odoo.conf
-├── docker-compose.yml
+├── .env.example                    # plantilla de credenciales -> copiar a .env
+├── .devcontainer/devcontainer.json # apertura del proyecto desde VS Code
+├── docker-compose.yml              # Odoo 8062, debugpy 5678, PostgreSQL 16
 ├── Dockerfile
-└── Makefile                        # up, restart, install, update, test...
+└── Makefile                        # up, restart, recreate, install, update, test...
 ```
 
 ## Funcionalidades implementadas
@@ -57,7 +72,7 @@ odoo2/
 - Cálculo automático de subtotales y totales.
 - Gestión de estados: Draft, Quotation, Confirmed y Cancelled.
 - Botones para cambiar los estados de los pedidos.
-- Validación de pedidos sin productos.
+- Validación de pedidos sin productos al enviar la cotización.
 - Validación de cantidades mayores que cero.
 - Bloqueo de edición según el estado del pedido.
 - Aplicación automática de impuestos configurados en los productos.
@@ -145,6 +160,11 @@ Recuerda subir la versión del `__manifest__.py` cuando publiques cambios.
 - Descuentos por línea de producto. **(pendiente)**
 - Mejoras adicionales en la gestión de ventas. **(pendiente)**
 
+> Si Odoo muestra el selector para crear una base de datos pero `odoo_dev` ya
+> existe, revisa `make logs`: suele ser un contenedor arrancado con credenciales
+> de PostgreSQL antiguas. Ejecuta `make recreate` (no `make restart`, que sólo
+> reinicia el proceso y no aplica cambios de `.env`).
+
 ## Comandos útiles del entorno
 
 ```bash
@@ -152,10 +172,14 @@ make up                         # levantar Odoo + PostgreSQL
 make logs                       # ver logs de Odoo
 make down                       # parar contenedores (conserva datos)
 make restart                    # reiniciar Odoo tras cambiar .py
+make recreate                   # aplicar cambios de .env/docker-compose.yml (conserva datos)
 make update MOD=simple_sales    # actualizar módulo tras cambiar XML/campos
 make test MOD=simple_sales      # ejecutar tests del módulo
 make shell                      # shell de Odoo dentro del contenedor
 ```
+
+> `make reset` ejecuta `docker compose down -v` y borra todos los volúmenes:
+> úsalo sólo si quieres empezar completamente de cero.
 
 > Entorno de desarrollo: no usar en producción (modo dev activado y credenciales
 > locales en `.env`; la base de datos no usa cifrado en tránsito).
