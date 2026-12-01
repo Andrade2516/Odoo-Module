@@ -6,6 +6,7 @@ from odoo.exceptions import ValidationError
 class SimpleSaleOrder(models.Model):
     _name = 'simple.sale.order'
     _description = 'Simple Sales Order'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'date_order desc'
 
     name = fields.Char(
@@ -19,7 +20,8 @@ class SimpleSaleOrder(models.Model):
     partner_id = fields.Many2one(
         'res.partner',
         string='Customer',
-        required=True
+        required=True,
+        tracking=True
     )
 
     date_order = fields.Datetime(
@@ -49,7 +51,8 @@ class SimpleSaleOrder(models.Model):
     amount_total = fields.Float(
         string='Total',
         compute='_compute_amount_total',
-        store=True
+        store=True,
+        tracking=True
     )
 
     state = fields.Selection(
@@ -61,7 +64,8 @@ class SimpleSaleOrder(models.Model):
         ],
         string='Status',
         default='draft',
-        required=True
+        required=True,
+        tracking=True
     )
 
     @api.depends(

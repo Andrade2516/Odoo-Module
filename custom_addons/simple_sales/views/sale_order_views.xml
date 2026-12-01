@@ -97,6 +97,9 @@
                     </notebook>
 
                 </sheet>
+
+                <!-- Historial de cambios, notas y actividades del pedido -->
+                <chatter/>
             </form>
         </field>
     </record>
